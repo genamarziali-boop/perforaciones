@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perforaciones Bahía — Perforación y Captación de Agua</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- GSAP + ScrollTrigger + Lenis -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+  <!-- Firebase App + Auth (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #090c10;
+      --bg-surface: #11161f;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-main: #f4f7fb;
+      --text-muted: #9fb0c3;
+      --accent-cyan: #00e5ff;
+      --accent-blue: #38bdf8;
+      --accent-grass: #4ade80;
+      --accent-amber: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html.lenis, html.lenis body {
+      height: auto;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      line-height: 1.55;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-grass), var(--accent-cyan));
+      z-index: 1400;
+      box-shadow: 0 0 12px var(--accent-cyan);
+    }
+
+    .pill-nav {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(9, 12, 16, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      transition: transform 0.35s ease;
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .pill-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill-nav.nav-hidden {
+      transform: translate(-50%, -160%);
+    }
+
+    .pill-nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 8px 13px;
+      border-radius: 999px;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pill-nav a:hover, .pill-nav a.active {
+      color: #05090e;
+      background: var(--accent-cyan);
+    }
+
+    .editor-toggle-btn {
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--accent-amber);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .editor-toggle-btn.is-active {
+      background: var(--accent-amber);
+      color: #090c10;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+    }
+
+    .logout-nav-btn {
+      display: none;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(248, 113, 113, 0.14);
+      color: #fca5a5;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    body.admin-authenticated .logout-nav-btn {
+      display: inline-block;
+    }
+
+    .depth-hud {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 950;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(9, 12, 16, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .depth-hud.hud-hidden {
+      opacity: 0;
+    }
+
+    .depth-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .depth-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      line-height: 1.1;
+    }
+
+    /* ============================================================
+       1. RECORRIDO COMPLETO SOBRE "maquina perfora.png"
+       ============================================================ */
+    .drill-scroll-section {
+      position: relative;
+      width: 100%;
+      background-color: #090c10;
+      overflow: hidden;
+    }
+
+    .drill-stage {
+      position: relative;
+      width: 100%;
+      min-height: 200vh;
+      line-height: 0;
+      background: linear-gradient(180deg, #0b1b30 0%, #1c2c1b 16%, #2a1c12 42%, #181310 75%, #071929 100%);
+    }
+
+    .drill-bg-img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .top-title-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 6;
+      padding: clamp(78px, 6vw, 108px) 24px 32px;
+      text-align: center;
+      line-height: 1.35;
+      background: linear-gradient(
+        180deg,
+        rgba(6, 9, 14, 0.88) 0%,
+        rgba(6, 9, 14, 0.48) 72%,
+        rgba(6, 9, 14, 0) 100%
+      );
+      pointer-events: none;
+    }
+
+    .mobile-machine-spacer {
+      display: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(9, 12, 16, 0.82);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: var(--accent-cyan);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.8); opacity: 0.35; }
+    }
+
+    .hero-title {
+      font-size: clamp(2.1rem, 5.5vw, 4.8rem);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 8px 28px rgba(0, 0, 0, 0.92);
+      margin-bottom: 8px;
+    }
+
+    .hero-title span {
+      display: block;
+      color: var(--accent-cyan);
+    }
+
+    .hero-sub {
+      max-width: 540px;
+      margin: 0 auto;
+      color: #f1f5f9;
+      font-size: clamp(0.88rem, 1.15vw, 1.05rem);
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95);
+    }
+
+    .drill-progress-track {
+      position: absolute;
+      top: 23.5%;
+      height: 69.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .drill-progress-fill {
+      width: 100%;
+      height: 0%;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--accent-cyan), #38bdf8, #00e5ff);
+      box-shadow: 0 0 14px var(--accent-cyan);
+    }
+
+    /* En escritorio, pins-stack no altera el posicionamiento absoluto de los callouts */
+    .pins-stack {
+      display: contents;
+    }
+
+    .pin-callout {
+      position: absolute;
+      left: clamp(14px, 3.5vw, 56px);
+      width: min(350px, 32vw);
+      z-index: 8;
+      line-height: 1.45;
+      background: rgba(9, 13, 20, 0.9);
+      border: 1px solid rgba(0, 229, 255, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+
+    .pin-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .pin-callout h3 {
+      font-size: clamp(1.1rem, 1.7vw, 1.4rem);
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .pin-callout p {
+      font-size: clamp(0.8rem, 1vw, 0.92rem);
+      color: #cbd5e1;
+    }
+
+    .pin-cano { top: 34%; }
+    .pin-estratos { top: 55%; }
+    .pin-napa { top: 77%; }
+    .pin-bomba { top: 89%; }
+
+    /* ============================================================
+       SECCIONES GENERALES
+       ============================================================ */
+    .section-container {
+      position: relative;
+      z-index: 10;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 92px 24px;
+    }
+
+    .section-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 48px;
+    }
+
+    .section-kicker {
+      display: block;
+      color: var(--accent-cyan);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+      font-weight: 700;
+      line-height: 1.12;
+      margin-bottom: 14px;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+    }
+
+    /* ============================================================
+       2. TIPOS DE BOMBAS (CENTRÍFUGA Y SUMERGIBLE)
+       ============================================================ */
+    .pumps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 24px;
+    }
+
+    .spotlight-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 30px;
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        460px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(0, 229, 255, 0.16),
+        transparent 45%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .spotlight-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(0, 229, 255, 0.42);
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    .spotlight-card:hover::before {
+      opacity: 1;
+    }
+
+    .pump-title {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+
+    .pump-sub {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 20px;
+    }
+
+    .pc-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin-bottom: 8px;
+    }
+
+    .pc-label.pros { color: #4ade80; }
+    .pc-label.cons { color: #fb923c; }
+
+    .pc-row {
+      display: flex;
+      gap: 10px;
+      font-size: 0.94rem;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+
+    /* ============================================================
+       SERVICIOS VISUALES CON FOTO Y COLORES VIVOS
+       ============================================================ */
+    .services-showcase {
+      background: radial-gradient(circle at 18% 15%, rgba(0, 229, 255, 0.11), transparent 42%),
+                  radial-gradient(circle at 85% 75%, rgba(74, 222, 128, 0.09), transparent 45%);
+      border-radius: 32px;
+    }
+
+    .visual-services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+      gap: 22px;
+    }
+
+    .visual-service-card {
+      --card-accent: #00e5ff;
+      --card-glow: rgba(0, 229, 255, 0.25);
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(165deg, rgba(22, 31, 46, 0.95) 0%, rgba(11, 15, 23, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.4s ease;
+      will-change: transform;
+    }
+
+    .visual-service-card[data-theme="riego"] {
+      --card-accent: #34d399;
+      --card-glow: rgba(52, 211, 153, 0.28);
+    }
+
+    .visual-service-card[data-theme="pileta"] {
+      --card-accent: #22d3ee;
+      --card-glow: rgba(34, 211, 238, 0.28);
+    }
+
+    .visual-service-card[data-theme="bombas"] {
+      --card-accent: #60a5fa;
+      --card-glow: rgba(96, 165, 250, 0.28);
+    }
+
+    .visual-service-card[data-theme="service"] {
+      --card-accent: #fbbf24;
+      --card-glow: rgba(251, 191, 36, 0.26);
+    }
+
+    .visual-service-card:hover {
+      transform: translateY(-8px) scale(1.015);
+      border-color: var(--card-accent);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65), 0 0 28px var(--card-glow);
+    }
+
+    .service-photo-wrap {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      overflow: hidden;
+    }
+
+    .service-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+      filter: brightness(0.88) saturate(1.12);
+    }
+
+    .visual-service-card:hover .service-photo-wrap img {
+      transform: scale(1.09);
+      filter: brightness(1) saturate(1.22);
+    }
+
+    .service-photo-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 35%, rgba(13, 18, 28, 0.96) 100%);
+      pointer-events: none;
+    }
+
+    .service-pill-tag {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 2;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(8, 12, 18, 0.84);
+      color: var(--card-accent);
+      border: 1px solid var(--card-accent);
+      backdrop-filter: blur(8px);
+    }
+
+    .service-content-box {
+      position: relative;
+      padding: 6px 22px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .service-content-box h3 {
+      font-size: 1.3rem;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .service-content-box p {
+      font-size: 0.92rem;
+      color: #b6c5d8;
+    }
+
+    .service-accent-bar {
+      margin-top: 16px;
+      height: 3px;
+      width: 46px;
+      border-radius: 99px;
+      background: var(--card-accent);
+      transition: width 0.35s ease;
+    }
+
+    .visual-service-card:hover .service-accent-bar {
+      width: 100%;
+    }
+
+    /* ============================================================
+       CÓMO TRABAJAMOS
+       ============================================================ */
+    .sub-group {
+      margin-top: 60px;
+    }
+
+    .sub-group:first-of-type {
+      margin-top: 0;
+    }
+
+    .sub-group-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.18);
+    }
+
+    .sub-group-title {
+      font-size: clamp(1.4rem, 2.6vw, 2.05rem);
+      color: #ffffff;
+    }
+
+    .sub-group-sub {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .steps-timeline-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 22px;
+    }
+
+    .step-flow-card {
+      position: relative;
+      border-radius: 22px;
+      padding: 26px 24px;
+      background: linear-gradient(145deg, rgba(16, 26, 41, 0.95) 0%, rgba(9, 13, 20, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      overflow: hidden;
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .step-flow-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-grass));
+      opacity: 0.75;
+      transition: opacity 0.3s ease;
+    }
+
+    .step-flow-card:hover {
+      transform: translateY(-7px);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 20px 40px rgba(0, 229, 255, 0.14);
+    }
+
+    .step-flow-card:hover::before {
+      opacity: 1;
+    }
+
+    .step-num-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(74, 222, 128, 0.16));
+      border: 1px solid rgba(0, 229, 255, 0.5);
+      color: var(--accent-cyan);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+    }
+
+    .step-flow-card h4 {
+      font-size: 1.25rem;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .step-flow-card p {
+      font-size: 0.92rem;
+      color: #b8c7d9;
+    }
+
+    .zones-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    .zone-chip {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(17, 24, 38, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      color: #e2e8f0;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .zone-chip:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .faq-list {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.25s ease;
+    }
+
+    .faq-item.open {
+      border-color: rgba(0, 229, 255, 0.38);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      padding: 18px 20px;
+      text-align: left;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    .faq-plus {
+      color: var(--accent-cyan);
+      font-size: 1.3rem;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .faq-item.open .faq-plus {
+      transform: rotate(45deg);
+    }
+
+    .faq-panel {
+      display: none;
+      padding: 0 20px 18px;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .faq-item.open .faq-panel {
+      display: block;
+    }
+
+    /* ============================================================
+       3. PERFORACIONES CONCRETADAS Y 4. NUESTROS MATERIALES
+       ============================================================ */
+    .add-slot-btn {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--accent-cyan);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    body.editor-mode .add-slot-btn,
+    .modal-card .add-slot-btn {
+      display: inline-flex;
+    }
+
+    .add-slot-btn:hover {
+      background: var(--accent-cyan);
+      color: #050a10;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 22px;
+    }
+
+    .media-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .media-card:hover {
+      border-color: rgba(0, 229, 255, 0.32);
+    }
+
+    .media-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: #0d121a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .media-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+      transition: transform 0.12s ease-out;
+      display: block;
+    }
+
+    .empty-photo-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+      background: radial-gradient(circle at center, rgba(0, 229, 255, 0.06), transparent 70%);
+    }
+
+    .empty-photo-placeholder strong {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    .empty-photo-placeholder span {
+      font-size: 0.8rem;
+    }
+
+    .media-body {
+      padding: 18px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .media-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .media-title {
+      font-size: 1.18rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .media-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .editor-controls-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 14px;
+      background: rgba(251, 191, 36, 0.08);
+      border-top: 1px solid rgba(251, 191, 36, 0.25);
+    }
+
+    body.editor-mode .editor-controls-bar {
+      display: flex;
+    }
+
+    body.editor-mode .media-card {
+      border-color: rgba(251, 191, 36, 0.4);
+    }
+
+    .mini-act-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 22, 34, 0.9);
+      color: #f8fafc;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mini-act-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .mini-act-btn.crop-btn {
+      border-color: rgba(251, 191, 36, 0.5);
+      color: var(--accent-amber);
+    }
+
+    .mini-act-btn.del-btn:hover {
+      border-color: #f87171;
+      color: #f87171;
+    }
+
+    /* ============================================================
+       5. CONSULTA TU PRESUPUESTO (ARMADO AUTOMÁTICO DE WHATSAPP)
+       ============================================================ */
+    .quote-panel {
+      border-radius: 26px;
+      padding: 48px 36px;
+      background: linear-gradient(135deg, #101826 0%, #09111c 100%);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 34px;
+      align-items: start;
+    }
+
+    .quote-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      letter-spacing: 0.04em;
+    }
+
+    .field {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(9, 12, 16, 0.82);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.94rem;
+    }
+
+    select.field option {
+      background: #0f1622;
+      color: #ffffff;
+    }
+
+    .field:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.14);
+    }
+
+    /* Editor de plantilla del mensaje: VISIBLE ÚNICAMENTE EN MODO EDITOR */
+    .template-editor-box {
+      display: none;
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+    }
+
+    body.editor-mode .template-editor-box {
+      display: block;
+    }
+
+    .template-editor-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .template-editor-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-amber);
+    }
+
+    .template-vars-hint {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .template-vars-hint code {
+      background: rgba(9, 12, 16, 0.85);
+      color: var(--accent-cyan);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+    }
+
+    .template-textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: rgba(9, 12, 16, 0.9);
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .template-textarea:focus {
+      outline: none;
+      border-color: var(--accent-amber);
+    }
+
+    .wa-preview-box {
+      background: rgba(9, 12, 16, 0.78);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .wa-preview-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #4ade80;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .wa-message-preview {
+      white-space: pre-line;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      background: rgba(17, 22, 31, 0.85);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border-subtle);
+      min-height: 170px;
+      margin-bottom: 18px;
+      word-break: break-word;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px 24px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, #22c55e, var(--accent-cyan));
+      color: #041019;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(34, 197, 94, 0.32);
+    }
+
+    footer {
+      text-align: center;
+      padding: 34px 20px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* ============================================================
+       MODALES (EDICIÓN DE FOTO + LOGIN ADMINISTRADOR FIREBASE)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(4, 6, 10, 0.84);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(680px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #111722;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-card--login {
+      width: min(420px, 100%);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-top h3 {
+      font-size: 1.25rem;
+      color: #ffffff;
+    }
+
+    .close-modal-btn {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .crop-preview-box {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #080b10;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .crop-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .slider-item input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+    }
+
+    .form-row-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .login-error {
+      display: none;
+      color: #f87171;
+      font-size: 0.84rem;
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+
+    /* ============================================================
+       ADAPTACIÓN COMPLETA PARA CELULARES Y TABLETS (SIN SUPERPOSICIONES)
+       ============================================================ */
+    @media (max-width: 860px) {
+      .quote-panel {
+        grid-template-columns: 1fr;
+        padding: 28px 18px;
+        gap: 24px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .pill-nav {
+        top: 10px;
+        padding: 5px 6px;
+        gap: 4px;
+      }
+
+      .pill-nav a {
+        padding: 7px 11px;
+        font-size: 0.76rem;
+      }
+
+      .editor-toggle-btn,
+      .logout-nav-btn {
+        padding: 7px 11px;
+        font-size: 0.74rem;
+      }
+
+      /* En celular, el escenario fluye en columna sobre la foto completa:
+         IMPOSIBLE que se superponga el título, la máquina o los carteles */
+      .drill-stage {
+        min-height: 215vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        line-height: 1.5;
+      }
+
+      .drill-bg-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        z-index: 1;
+      }
+
+      .top-title-overlay {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        z-index: 6;
+        padding: 78px 18px 26px;
+      }
+
+      /* Ventana libre para que se vea la máquina perforadora naranja en el pasto */
+      .mobile-machine-spacer {
+        display: block;
+        height: 36vh;
+        position: relative;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .drill-progress-track {
+        top: 26%;
+        height: 68%;
+        opacity: 0.75;
+      }
+
+      .pins-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16vh;
+        position: relative;
+        z-index: 8;
+        padding: 4vh 16px 12vh;
+      }
+
+      .pin-callout {
+        position: relative;
+        top: auto !important;
+        left: auto !important;
+        width: 100%;
+        max-width: 100%;
+        padding: 15px 18px;
+        border-radius: 14px;
+        background: rgba(9, 13, 20, 0.88);
+        transform: translateY(24px);
+      }
+
+      .pin-callout h3 {
+        font-size: 1.15rem;
+      }
+
+      .pin-callout p {
+        font-size: 0.86rem;
+      }
+
+      .depth-hud {
+        right: 12px;
+        bottom: 12px;
+        padding: 7px 12px;
+        border-radius: 12px;
+      }
+
+      .depth-label {
+        font-size: 0.58rem;
+      }
+
+      .depth-value {
+        font-size: 1.08rem;
+      }
+
+      .section-container {
+        padding: 68px 16px;
+      }
+
+      .section-head {
+        margin-bottom: 34px;
+      }
+
+      .spotlight-card {
+        padding: 24px 20px;
+      }
+
+      .services-showcase {
+        border-radius: 22px;
+      }
+
+      .quote-form-grid,
+      .sliders-grid,
+      .form-row-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-card {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <nav class="pill-nav" id="pillNav">
+    <a href="#inicio" class="active">Perforación</a>
+    <a href="#bombas">Bombas</a>
+    <a href="#servicios">Servicios</a>
+    <a href="#trabajos">Trabajos</a>
+    <a href="#materiales">Materiales</a>
+    <a href="#presupuesto">Presupuesto</a>
+    <button type="button" class="editor-toggle-btn" id="toggleEditorBtn">Acceso Admin</button>
+    <button type="button" class="logout-nav-btn" id="logoutBtn" title="Cerrar sesión de administrador">Salir</button>
+  </nav>
+
+  <aside class="depth-hud" id="depthHud" aria-label="Profundidad">
+    <div>
+      <span class="depth-label">Profundidad</span>
+      <span class="depth-value" id="depthValue">0 m</span>
+    </div>
+  </aside>
+
+  <input type="file" id="hiddenCardPhotoInput" accept="image/*" hidden />
+
+  <!-- ============================================================
+       1. RECORRIDO COMPLETO SOBRE "maquina perfora.png"
+       ============================================================ -->
+  <main class="drill-scroll-section" id="inicio">
+    <div class="drill-stage" id="drillStage">
+      <img src="maquina perfora.png" alt="" class="drill-bg-img" id="drillBgImg" />
+
+      <header class="top-title-overlay">
+        <div class="hero-badge hero-intro">
+          <span class="pulse-dot"></span>
+          Perforaciones de Agua Subterránea
+        </div>
+        <h1 class="hero-title hero-intro">
+          Perforaciones
+          <span>Bahía</span>
+        </h1>
+        <p class="hero-sub hero-intro">
+          Que nunca más te falte agua. Scrolleá para ver el recorrido desde la superficie hasta la napa.
+        </p>
+      </header>
+
+      <!-- Espacio limpio en celular para ver la máquina naranja antes de los carteles -->
+      <div class="mobile-machine-spacer" aria-hidden="true"></div>
+
+      <div class="drill-progress-track">
+        <div class="drill-progress-fill" id="drillProgressFill"></div>
+      </div>
+
+      <div class="pins-stack">
+        <div class="pin-callout pin-cano" data-pin>
+          <span class="pin-tag">Tramo superior</span>
+          <h3>Caño pocero</h3>
+          <p>Encamisado estructural que protege las paredes del pozo desde la superficie a medida que desciende la perforación.</p>
+        </div>
+
+        <div class="pin-callout pin-estratos" data-pin>
+          <span class="pin-tag">Estratos subterráneos</span>
+          <h3>Perforación y filtrado</h3>
+          <p>Atraviesa capas de tierra, arcilla y roca manteniendo estable la columna de agua limpia.</p>
+        </div>
+
+        <div class="pin-callout pin-napa" data-pin>
+          <span class="pin-tag">Acuífero</span>
+          <h3>Napa de agua</h3>
+          <p>Vetas subterráneas que abastecen de forma continua el fondo de la perforación.</p>
+        </div>
+
+        <div class="pin-callout pin-bomba" data-pin>
+          <span class="pin-tag">Extracción</span>
+          <h3>Bomba de agua</h3>
+          <p>Equipo encargado de impulsar el agua desde la napa hasta la superficie con presión constante.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============================================================
+       2. TIPOS DE BOMBAS (CENTRÍFUGA Y SUMERGIBLE)
+       ============================================================ -->
+  <section class="section-container" id="bombas">
+    <div class="section-head fade-section">
+      <span class="section-kicker">Sistemas de impulsión</span>
+      <h2 class="section-title">Tipos de bombas de agua</h2>
+      <p class="section-desc">Comparativa breve entre bomba centrífuga y bomba sumergible según la profundidad y el uso.</p>
+    </div>
+
+    <div class="pumps-grid">
+      <article class="spotlight-card fade-section">
+        <h3 class="pump-title">Bomba centrífuga</h3>
+        <p class="pump-sub">Instalada en superficie, aspira el agua hacia el exterior.</p>
+
+        <div class="pc-label pros">Pros</div>
+        <div class="pc-row"><span style="color:#4ade80; font-weight:700;">+</span><span>Más económica al inicio y de fácil acceso para mantenimiento.</span></div>
+        <div class="pc-row"><span style="color:#4ade80; font-weight:700;">+</span><span>Buena opción para napas poco profundas (hasta ~7–8 metros).</span></div>
+
+        <div class="pc-label cons" style="margin-top:16px;">Contras</div>
+        <div class="pc-row"><span style="color:#fb923c; font-weight:700;">−</span><span>Limitada por altura de succión: no sirve para pozos profundos.</span></div>
+        <div class="pc-row"><span style="color:#fb923c; font-weight:700;">−</span><span>Hace ruido en superficie y puede perder cebado si entra aire.</span></div>
+      </article>
+
+      <article class="spotlight-card fade-section">
+        <h3 class="pump-title">Bomba sumergible</h3>
+        <p class="pump-sub">Colocada dentro del pozo, trabaja sumergida en la napa.</p>
+
+        <div class="pc-label pros">Pros</div>
+        <div class="pc-row"><span style="color:#4ade80; font-weight:700;">+</span><span>Ideal para mayor profundidad, buen caudal y presión constante.</span></div>
+        <div class="pc-row"><span style="color:#4ade80; font-weight:700;">+</span><span>Silenciosa en superficie y no requiere cebado previo.</span></div>
+
+        <div class="pc-label cons" style="margin-top:16px;">Contras</div>
+        <div class="pc-row"><span style="color:#fb923c; font-weight:700;">−</span><span>Mayor inversión inicial que una bomba de superficie.</span></div>
+        <div class="pc-row"><span style="color:#fb923c; font-weight:700;">−</span><span>Si requiere service profundo, implica sacar el equipo del pozo.</span></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SERVICIOS VISUALES, CÓMO TRABAJAMOS, ZONA Y PREGUNTAS FRECUENTES
+       ============================================================ -->
+  <section class="section-container services-showcase" id="servicios">
+    <div class="section-head fade-section">
+      <span class="section-kicker">Soluciones integrales</span>
+      <h2 class="section-title">Agua todo el año para tu casa, quinta o campo</h2>
+      <p class="section-desc">Perforación, colocación de bomba, entrega probada y presupuesto sin cargo. El 75% se abona para la compra de materiales y el 25% restante una vez terminada la perforación.</p>
+    </div>
+
+    <div class="visual-services-grid">
+      <article class="visual-service-card tilt-card stagger-service" data-theme="riego">
+        <div class="service-photo-wrap">
+          <span class="service-pill-tag">01 · Riego</span>
+          <img src="https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80" alt="Riego de parques, quintas y campos" />
+        </div>
+        <div class="service-content-box">
+          <h3>Perforaciones para riego</h3>
+          <p>Abastecimiento constante para parques, quintas, jardines y campos en cualquier época.</p>
+          <div class="service-accent-bar"></div>
+        </div>
+      </article>
+
+      <article class="visual-service-card tilt-card stagger-service" data-theme="pileta">
+        <div class="service-photo-wrap">
+          <span class="service-pill-tag">02 · Piletas y Hogar</span>
+          <img src="https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=900&q=80" alt="Agua para piletas y consumo diario en el hogar" />
+        </div>
+        <div class="service-content-box">
+          <h3>Piletas y consumo diario</h3>
+          <p>Llenado y mantenimiento de piletas o refuerzo de agua y presión para viviendas y comercios.</p>
+          <div class="service-accent-bar"></div>
+        </div>
+      </article>
+
+      <article class="visual-service-card tilt-card stagger-service" data-theme="bombas">
+        <div class="service-photo-wrap">
+          <span class="service-pill-tag">03 · Equipos</span>
+          <img src="https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=900&q=80" alt="Instalación de bombas centrífugas y sumergibles" />
+        </div>
+        <div class="service-content-box">
+          <h3>Colocación de bombas</h3>
+          <p>Asesoramiento e instalación de bombas centrífugas y sumergibles según la profundidad del pozo.</p>
+          <div class="service-accent-bar"></div>
+        </div>
+      </article>
+
+      <article class="visual-service-card tilt-card stagger-service" data-theme="service">
+        <div class="service-photo-wrap">
+          <span class="service-pill-tag">04 · Service</span>
+          <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=80" alt="Cambio y mantenimiento de bombas de agua" />
+        </div>
+        <div class="service-content-box">
+          <h3>Cambio y mantenimiento</h3>
+          <p>Revisión, recambio de bombas y puesta a punto para que no te quedes sin agua.</p>
+          <div class="service-accent-bar"></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="sub-group fade-section">
+      <div class="sub-group-header">
+        <div>
+          <h3 class="sub-group-title">Cómo trabajamos</h3>
+          <p class="sub-group-sub">Simple, claro y con el trabajo entregado funcionando.</p>
+        </div>
+      </div>
+      <div class="steps-timeline-grid">
+        <article class="step-flow-card">
+          <div class="step-num-circle">01</div>
+          <h4>Completás tu consulta</h4>
+          <p>Indicás tu nombre, calle, localidad y para qué necesitás el agua para armar el mensaje directo a WhatsApp.</p>
+        </article>
+        <article class="step-flow-card">
+          <div class="step-num-circle">02</div>
+          <h4>Presupuesto y 75% en materiales</h4>
+          <p>Te pasamos el presupuesto sin cargo y, al avanzar, se abona el 75% destinado a la compra de los materiales.</p>
+        </article>
+        <article class="step-flow-card">
+          <div class="step-num-circle">03</div>
+          <h4>Entrega lista y 25% final</h4>
+          <p>Realizamos la perforación, la dejamos lista y probada, y recién ahí se cancela el 25% restante.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="sub-group fade-section">
+      <div class="sub-group-header">
+        <div>
+          <h3 class="sub-group-title">Zona de trabajo</h3>
+          <p class="sub-group-sub">Bahía Blanca y localidades cercanas.</p>
+        </div>
+      </div>
+      <div class="zones-wrap">
+        <span class="zone-chip">Bahía Blanca</span>
+        <span class="zone-chip">Ingeniero White</span>
+        <span class="zone-chip">General Daniel Cerri</span>
+        <span class="zone-chip">Cabildo</span>
+        <span class="zone-chip">Grünbein</span>
+        <span class="zone-chip">Villa Bordeu</span>
+        <span class="zone-chip">Punta Alta</span>
+        <span class="zone-chip">Pehuen Co</span>
+        <span class="zone-chip">Monte Hermoso</span>
+        <span class="zone-chip">Médanos</span>
+        <span class="zone-chip">Argerich</span>
+        <span class="zone-chip">Tte. Origone</span>
+      </div>
+    </div>
+
+    <div class="sub-group fade-section">
+      <div class="sub-group-header">
+        <div>
+          <h3 class="sub-group-title">Preguntas frecuentes</h3>
+          <p class="sub-group-sub">Respuestas rápidas antes de pedir tu presupuesto.</p>
+        </div>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-trigger">
+            <span>¿De qué depende el presupuesto de una perforación?</span>
+            <span class="faq-plus">+</span>
+          </button>
+          <div class="faq-panel">
+            Depende de la profundidad estimada de la napa, el tipo de terreno y la bomba que requiera el uso. El presupuesto es sin cargo.
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger">
+            <span>¿Cómo es la modalidad de pago?</span>
+            <span class="faq-plus">+</span>
+          </button>
+          <div class="faq-panel">
+            Se abona el 75% para la compra de materiales y el 25% restante se completa al finalizar, con la perforación lista.
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger">
+            <span>¿Sirve para riego, pileta y consumo doméstico?</span>
+            <span class="faq-plus">+</span>
+          </button>
+          <div class="faq-panel">
+            Sí, dimensionamos el trabajo y la bomba según si necesitás agua para el hogar, llenar o mantener pileta o regar parques, quintas y campos.
+          </div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger">
+            <span>¿Hacen recambio y mantenimiento de bombas?</span>
+            <span class="faq-plus">+</span>
+          </button>
+          <div class="faq-panel">
+            Sí, trabajamos tanto en instalaciones nuevas como en cambio y mantenimiento de bombas centrífugas y sumergibles.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       3. PERFORACIONES CONCRETADAS
+       ============================================================ -->
+  <section class="section-container" id="trabajos">
+    <div class="section-head fade-section">
+      <span class="section-kicker">Trabajos realizados</span>
+      <h2 class="section-title">Perforaciones concretadas</h2>
+      <p class="section-desc">Obras realizadas y listas para funcionar en hogares, quintas y campos.</p>
+    </div>
+
+    <div class="sub-group fade-section">
+      <div class="sub-group-header">
+        <div>
+          <h3 class="sub-group-title">Obras entregadas</h3>
+          <p class="sub-group-sub">Galería de trabajos terminados de Perforaciones Bahía.</p>
+        </div>
+        <button type="button" class="add-slot-btn" data-add-collection="works">+ Agregar apartado de foto</button>
+      </div>
+      <div class="media-grid" id="grid-works"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       4. NUESTROS MATERIALES (BOMBAS DE AGUA + MATERIALES ESENCIALES)
+       ============================================================ -->
+  <section class="section-container" id="materiales">
+    <div class="section-head fade-section">
+      <span class="section-kicker">Equipamiento e insumos</span>
+      <h2 class="section-title">Nuestros materiales</h2>
+      <p class="section-desc">Equipos y componentes de primera calidad que instalamos en cada perforación.</p>
+    </div>
+
+    <div class="sub-group fade-section">
+      <div class="sub-group-header">
+        <div>
+          <h3 class="sub-group-title">Bombas de agua</h3>
+          <p class="sub-group-sub">Equipos de impulsión seleccionados según caudal y profundidad.</p>
+        </div>
+        <button type="button" class="add-slot-btn" data-add-collection="pumps">+ Agregar apartado de bomba</button>
+      </div>
+      <div class="media-grid" id="grid-pumps"></div>
+    </div>
+
+    <div class="sub-group fade-section">
+      <div class="sub-group-header">
+        <div>
+          <h3 class="sub-group-title">Materiales esenciales</h3>
+          <p class="sub-group-sub">Caños poceros, filtros, acoples y componentes clave de cada obra.</p>
+        </div>
+        <button type="button" class="add-slot-btn" data-add-collection="essentials">+ Agregar apartado de material</button>
+      </div>
+      <div class="media-grid" id="grid-essentials"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       5. CONSULTA TU PRESUPUESTO (MENSAJE AUTOMÁTICO A WHATSAPP)
+       ============================================================ -->
+  <section class="section-container" id="presupuesto">
+    <div class="quote-panel fade-section">
+      <div>
+        <span class="section-kicker">Presupuesto sin cargo</span>
+        <h2 class="section-title">Consulta tu presupuesto</h2>
+        <p class="section-desc" style="margin-bottom:24px;">
+          Completá tus datos y para qué necesitás la perforación (75% para materiales y 25% con la perforación lista). El mensaje se arma solo y al tocar el botón se abre WhatsApp listo para enviar.
+        </p>
+
+        <form id="whatsappQuoteForm" class="quote-form-grid">
+          <div class="field-group">
+            <label class="field-label" for="qNombre">Nombre</label>
+            <input type="text" class="field" id="qNombre" placeholder="Ej: Martín Gómez" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="qCalle">Calle y altura</label>
+            <input type="text" class="field" id="qCalle" placeholder="Ej: San Martín 450" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="qLugar">Lugar / Localidad</label>
+            <input type="text" class="field" id="qLugar" placeholder="Ej: Bahía Blanca / Villa Bordeu" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="qUso">¿Para qué la necesitás?</label>
+            <select class="field" id="qUso">
+              <option value="Riego (parque, quinta o campo)">Riego (parque, quinta o campo)</option>
+              <option value="Pileta">Pileta</option>
+              <option value="Consumo doméstico / hogar">Consumo doméstico / hogar</option>
+              <option value="Bomba de agua / mantenimiento">Bomba de agua / mantenimiento</option>
+              <option value="Perforación general">Perforación general</option>
+            </select>
+          </div>
+
+          <div class="field-group full">
+            <label class="field-label" for="qExtra">Detalle adicional (opcional)</label>
+            <input type="text" class="field" id="qExtra" placeholder="Ej: Profundidad estimada, acceso o horario preferido" />
+          </div>
+        </form>
+
+        <!-- Editor de plantilla: VISIBLE ÚNICAMENTE EN MODO EDITOR -->
+        <div class="template-editor-box" id="templateEditorBox">
+          <div class="template-editor-header">
+            <span class="template-editor-title">Editor de texto del mensaje (solo visible en Modo Editor)</span>
+            <button type="button" class="mini-act-btn" id="resetTemplateBtn">Restablecer plantilla</button>
+          </div>
+          <p class="template-vars-hint">
+            Podés redactar el mensaje como quieras y usar <code>{nombre}</code>, <code>{calle}</code>, <code>{lugar}</code>, <code>{uso}</code> y <code>{detalle}</code>.
+          </p>
+          <textarea class="template-textarea" id="waTemplateInput"></textarea>
+        </div>
+      </div>
+
+      <div class="wa-preview-box">
+        <span class="wa-preview-label">Mensaje armado automáticamente para WhatsApp</span>
+        <div class="wa-message-preview" id="waPreviewText"></div>
+        <button type="button" class="submit-btn" id="openWhatsappBtn">
+          Abrir WhatsApp y enviar consulta
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Perforaciones Bahía · Tel: 2915381154 · Perforación de agua, caño pocero y bombas
+  </footer>
+
+  <!-- MODAL LOGIN ADMIN -->
+  <div class="modal-backdrop" id="loginModal" aria-hidden="true">
+    <div class="modal-card modal-card--login">
+      <div class="modal-top">
+        <h3>Acceso Administrador</h3>
+        <button type="button" class="close-modal-btn" id="closeLoginModalBtn">✕</button>
+      </div>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">
+        Ingresá con tu cuenta de Firebase para habilitar el Modo Editor y administrar tus fotos.
+      </p>
+      <form id="adminLoginForm" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="email" class="field" id="adminEmail" placeholder="Correo electrónico" required />
+        <input type="password" class="field" id="adminPassword" placeholder="Contraseña" required />
+        <div class="login-error" id="loginErrorMsg"></div>
+        <button type="submit" class="submit-btn" id="loginSubmitBtn">Ingresar al Modo Editor</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDICIÓN Y ENCUADRE -->
+  <div class="modal-backdrop" id="editModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>Editar apartado y encuadre de foto</h3>
+        <button type="button" class="close-modal-btn" id="closeModalBtn">✕</button>
+      </div>
+
+      <div class="crop-preview-box" id="cropPreviewBox">
+        <span style="color:var(--text-muted); font-size:0.9rem;">Sin foto cargada todavía. Subí una para encuadrarla.</span>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <button type="button" class="mini-act-btn crop-btn" id="modalUploadPhotoBtn">Elegir / cambiar foto</button>
+        <button type="button" class="mini-act-btn" id="resetCropBtn">Centrar encuadre</button>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-item">
+          <label><span>Zoom</span><span id="valZoom">100%</span></label>
+          <input type="range" id="rangeZoom" min="100" max="220" value="100" />
+        </div>
+        <div class="slider-item">
+          <label><span>Rotación</span><span id="valRotate">0°</span></label>
+          <input type="range" id="rangeRotate" min="-30" max="30" value="0" />
+        </div>
+        <div class="slider-item">
+          <label><span>Mover horizontal (X)</span><span id="valX">0%</span></label>
+          <input type="range" id="rangeX" min="-40" max="40" value="0" />
+        </div>
+        <div class="slider-item">
+          <label><span>Mover vertical (Y)</span><span id="valY">0%</span></label>
+          <input type="range" id="rangeY" min="-40" max="40" value="0" />
+        </div>
+      </div>
+
+      <div class="form-row-grid">
+        <div>
+          <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">Etiqueta / categoría</label>
+          <input type="text" class="field" id="inputTag" placeholder="Ej: Obra concretada" />
+        </div>
+        <div>
+          <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">Nombre o título</label>
+          <input type="text" class="field" id="inputTitle" placeholder="Poné el nombre que quieras" />
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">Descripción breve</label>
+        <input type="text" class="field" id="inputDesc" placeholder="Detalle opcional de la foto o material" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="mini-act-btn" id="cancelModalBtn">Cancelar</button>
+        <button type="button" class="add-slot-btn" id="saveModalBtn">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1. ARMADO AUTOMÁTICO DE MENSAJE A WHATSAPP + PLANTILLA EN MODO EDITOR
+    // ============================================================
+    const WHATSAPP_PHONE = '5492915381154';
+    const TEMPLATE_STORAGE_KEY = 'perforaciones_bahia_wa_template_v1';
+    const DEFAULT_WA_TEMPLATE = [
+      'Hola Perforaciones Bahía, quiero consultar un presupuesto (75% materiales / 25% con la perforación lista):',
+      '• Nombre: {nombre}',
+      '• Calle: {calle}',
+      '• Lugar: {lugar}',
+      '• Para qué la necesito: {uso}',
+      '• Detalle: {detalle}'
+    ].join('\n');
+
+    const qNombre = document.getElementById('qNombre');
+    const qCalle = document.getElementById('qCalle');
+    const qLugar = document.getElementById('qLugar');
+    const qUso = document.getElementById('qUso');
+    const qExtra = document.getElementById('qExtra');
+    const waTemplateInput = document.getElementById('waTemplateInput');
+    const resetTemplateBtn = document.getElementById('resetTemplateBtn');
+    const waPreviewText = document.getElementById('waPreviewText');
+    const openWhatsappBtn = document.getElementById('openWhatsappBtn');
+
+    function loadWaTemplate() {
+      try {
+        const saved = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+        return typeof saved === 'string' && saved.trim().length > 0 ? saved : DEFAULT_WA_TEMPLATE;
+      } catch {
+        return DEFAULT_WA_TEMPLATE;
+      }
+    }
+
+    let waTemplate = loadWaTemplate();
+    waTemplateInput.value = waTemplate;
+
+    function buildWhatsappMessage() {
+      const nombre = qNombre.value.trim() || '(a completar)';
+      const calle = qCalle.value.trim() || '(a completar)';
+      const lugar = qLugar.value.trim() || '(a completar)';
+      const uso = qUso.value;
+      const extra = qExtra.value.trim();
+
+      let text = waTemplate
+        .replaceAll('{nombre}', nombre)
+        .replaceAll('{calle}', calle)
+        .replaceAll('{lugar}', lugar)
+        .replaceAll('{uso}', uso);
+
+      if (extra) {
+        text = text.replaceAll('{detalle}', extra);
+      } else {
+        text = text
+          .split('\n')
+          .filter((line) => !line.includes('{detalle}'))
+          .join('\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+
+      return text;
+    }
+
+    function updateWaPreview() {
+      waPreviewText.textContent = buildWhatsappMessage();
+    }
+
+    waTemplateInput.addEventListener('input', () => {
+      if (!currentUser || !editorActive) return;
+      waTemplate = waTemplateInput.value;
+      try {
+        localStorage.setItem(TEMPLATE_STORAGE_KEY, waTemplate);
+      } catch (err) {
+        console.warn('No se pudo guardar la plantilla:', err);
+      }
+      updateWaPreview();
+    });
+
+    resetTemplateBtn.addEventListener('click', () => {
+      if (!currentUser || !editorActive) return;
+      waTemplate = DEFAULT_WA_TEMPLATE;
+      waTemplateInput.value = waTemplate;
+      try {
+        localStorage.setItem(TEMPLATE_STORAGE_KEY, waTemplate);
+      } catch (err) {
+        console.warn('No se pudo guardar la plantilla:', err);
+      }
+      updateWaPreview();
+    });
+
+    [qNombre, qCalle, qLugar, qUso, qExtra].forEach((el) => {
+      el.addEventListener('input', updateWaPreview);
+      el.addEventListener('change', updateWaPreview);
+    });
+
+    updateWaPreview();
+
+    openWhatsappBtn.addEventListener('click', () => {
+      const msg = encodeURIComponent(buildWhatsappMessage());
+      const url = `https://wa.me/${WHATSAPP_PHONE}?text=${msg}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+
+    document.querySelectorAll('.faq-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.faq-item');
+        item.classList.toggle('open');
+      });
+    });
+
+    // ============================================================
+    // 2. FIREBASE AUTH (PROYECTO perforaciones-7ec90)
+    // ============================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyB76RCwjMs6r-AJFgz96VDITH3FjMwo3fc",
+      authDomain: "perforaciones-7ec90.firebaseapp.com",
+      projectId: "perforaciones-7ec90",
+      storageBucket: "perforaciones-7ec90.firebasestorage.app",
+      messagingSenderId: "1019777130568",
+      appId: "1:1019777130568:web:f9ce2f3ddd9e77a1d1b87d"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    const toggleEditorBtn = document.getElementById('toggleEditorBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const loginModal = document.getElementById('loginModal');
+    const adminLoginForm = document.getElementById('adminLoginForm');
+    const loginErrorMsg = document.getElementById('loginErrorMsg');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+
+    let currentUser = null;
+    let editorActive = false;
+
+    function setEditorMode(active) {
+      if (!currentUser) active = false;
+      editorActive = active;
+      document.body.classList.toggle('editor-mode', editorActive);
+      toggleEditorBtn.classList.toggle('is-active', editorActive);
+      waTemplateInput.disabled = !editorActive;
+      resetTemplateBtn.disabled = !editorActive;
+      if (!currentUser) {
+        toggleEditorBtn.textContent = 'Acceso Admin';
+      } else {
+        toggleEditorBtn.textContent = editorActive ? 'Modo Editor: ON' : 'Modo Editor: OFF';
+      }
+    }
+
+    auth.onAuthStateChanged((user) => {
+      currentUser = user;
+      document.body.classList.toggle('admin-authenticated', Boolean(user));
+      setEditorMode(Boolean(user));
+    });
+
+    function openLoginModal() {
+      loginErrorMsg.style.display = 'none';
+      loginModal.classList.add('open');
+      loginModal.setAttribute('aria-hidden', 'false');
+      document.getElementById('adminEmail').focus();
+    }
+
+    function closeLoginModal() {
+      loginModal.classList.remove('open');
+      loginModal.setAttribute('aria-hidden', 'true');
+    }
+
+    toggleEditorBtn.addEventListener('click', () => {
+      if (!currentUser) {
+        openLoginModal();
+      } else {
+        setEditorMode(!editorActive);
+      }
+    });
+
+    document.getElementById('closeLoginModalBtn').addEventListener('click', closeLoginModal);
+    loginModal.addEventListener('click', (e) => {
+      if (e.target === loginModal) closeLoginModal();
+    });
+
+    adminLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      loginErrorMsg.style.display = 'none';
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = 'Verificando...';
+
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        closeLoginModal();
+        adminLoginForm.reset();
+        setEditorMode(true);
+      } catch (err) {
+        loginErrorMsg.textContent = 'Correo o contraseña incorrectos. Verificá tus datos de Firebase.';
+        loginErrorMsg.style.display = 'block';
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = 'Ingresar al Modo Editor';
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await auth.signOut();
+      setEditorMode(false);
+    });
+
+    // ============================================================
+    // 3. APARTADOS EDITABLES (TRABAJOS Y MATERIALES)
+    // ============================================================
+    const STORAGE_KEY = 'perforaciones_bahia_data_v1';
+
+    const defaultData = {
+      works: [
+        {
+          id: 'w-1',
+          tag: 'Perforación concretada',
+          title: 'Trabajo concretado 1',
+          desc: 'Subí tu foto real y editá el nombre desde el Modo Editor.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        },
+        {
+          id: 'w-2',
+          tag: 'Perforación concretada',
+          title: 'Trabajo concretado 2',
+          desc: 'Podés mover este apartado para ponerlo primero o segundo.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        }
+      ],
+      pumps: [
+        {
+          id: 'p-1',
+          tag: 'Bomba de agua',
+          title: 'Bomba de agua 1',
+          desc: 'Cargá la foto de tu bomba y ajustá el encuadre.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        },
+        {
+          id: 'p-2',
+          tag: 'Bomba de agua',
+          title: 'Bomba de agua 2',
+          desc: 'Cargá la foto de tu segunda bomba y ajustá el encuadre.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        }
+      ],
+      essentials: [
+        {
+          id: 'e-1',
+          tag: 'Materiales esenciales',
+          title: 'Caño pocero / encamisado',
+          desc: 'Agregá la foto del material y editá su nombre.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        },
+        {
+          id: 'e-2',
+          tag: 'Materiales esenciales',
+          title: 'Filtros y accesorios',
+          desc: 'Agregá la foto del material y encuadrá a gusto.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        return {
+          works: Array.isArray(parsed.works) ? parsed.works : structuredClone(defaultData.works),
+          pumps: Array.isArray(parsed.pumps) ? parsed.pumps : structuredClone(defaultData.pumps),
+          essentials: Array.isArray(parsed.essentials) ? parsed.essentials : structuredClone(defaultData.essentials)
+        };
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('No se pudo guardar en localStorage:', err);
+      }
+    }
+
+    function getTransformStyle(crop = {}) {
+      const s = (crop.zoom || 100) / 100;
+      const x = crop.x || 0;
+      const y = crop.y || 0;
+      const r = crop.rotate || 0;
+      return `translate(${x}%, ${y}%) scale(${s}) rotate(${r}deg)`;
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderCollection(collectionName, containerId) {
+      const container = document.getElementById(containerId);
+      const items = state[collectionName] || [];
+      container.innerHTML = '';
+
+      items.forEach((item, index) => {
+        const card = document.createElement('article');
+        card.className = 'media-card';
+
+        const mediaHtml = item.photo
+          ? `<div class="media-frame">
+               <img src="${item.photo}" alt="${escapeHtml(item.title)}" style="transform:${getTransformStyle(item.crop)}" />
+             </div>`
+          : `<div class="media-frame">
+               <div class="empty-photo-placeholder">
+                 <strong>Espacio listo para foto</strong>
+                 <span>Reservado para galería de Perforaciones Bahía</span>
+               </div>
+             </div>`;
+
+        card.innerHTML = `
+          ${mediaHtml}
+          <div class="media-body">
+            <div>
+              <div class="media-tag">${escapeHtml(item.tag || '')}</div>
+              <h4 class="media-title">${escapeHtml(item.title || 'Sin título')}</h4>
+              <p class="media-desc">${escapeHtml(item.desc || '')}</p>
+            </div>
+          </div>
+          <div class="editor-controls-bar">
+            <button type="button" class="mini-act-btn" data-action="upload" data-col="${collectionName}" data-idx="${index}">Subir foto</button>
+            <button type="button" class="mini-act-btn crop-btn" data-action="edit" data-col="${collectionName}" data-idx="${index}">Nombre y encuadre</button>
+            <button type="button" class="mini-act-btn" data-action="first" data-col="${collectionName}" data-idx="${index}" title="Poner primera">1°</button>
+            <button type="button" class="mini-act-btn" data-action="up" data-col="${collectionName}" data-idx="${index}" title="Subir posición">↑</button>
+            <button type="button" class="mini-act-btn" data-action="down" data-col="${collectionName}" data-idx="${index}" title="Bajar posición">↓</button>
+            <button type="button" class="mini-act-btn del-btn" data-action="delete" data-col="${collectionName}" data-idx="${index}" title="Eliminar apartado">✕</button>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    }
+
+    function renderAllCollections() {
+      renderCollection('works', 'grid-works');
+      renderCollection('pumps', 'grid-pumps');
+      renderCollection('essentials', 'grid-essentials');
+    }
+
+    renderAllCollections();
+
+    document.querySelectorAll('[data-add-collection]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!currentUser || !editorActive) return;
+        const col = btn.getAttribute('data-add-collection');
+        const labelMap = {
+          works: 'Perforación concretada',
+          pumps: 'Bomba de agua',
+          essentials: 'Materiales esenciales'
+        };
+        const count = state[col].length + 1;
+        state[col].push({
+          id: `${col}-${Date.now()}`,
+          tag: labelMap[col] || 'Apartado',
+          title: `Nuevo apartado ${count}`,
+          desc: 'Editá el título, descripción y subí tu foto.',
+          photo: '',
+          crop: { zoom: 100, rotate: 0, x: 0, y: 0 }
+        });
+
+        saveState();
+        renderAllCollections();
+      });
+    });
+
+    const hiddenCardPhotoInput = document.getElementById('hiddenCardPhotoInput');
+    let pendingUploadTarget = null;
+
+    hiddenCardPhotoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !pendingUploadTarget || !currentUser) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const { col, idx } = pendingUploadTarget;
+        if (state[col]?.[idx]) {
+          state[col][idx].photo = ev.target.result;
+          if (!state[col][idx].title || /^Trabajo concretado |^Bomba de agua |^Nuevo apartado /.test(state[col][idx].title)) {
+            state[col][idx].title = file.name.replace(/\.[^/.]+$/, '');
+          }
+          saveState();
+          renderAllCollections();
+
+          if (modalTarget && modalTarget.col === col && modalTarget.idx === idx) {
+            draftItem.photo = ev.target.result;
+            updateCropPreview();
+          }
+        }
+        pendingUploadTarget = null;
+        hiddenCardPhotoInput.value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const editModal = document.getElementById('editModal');
+    const cropPreviewBox = document.getElementById('cropPreviewBox');
+    const rangeZoom = document.getElementById('rangeZoom');
+    const rangeRotate = document.getElementById('rangeRotate');
+    const rangeX = document.getElementById('rangeX');
+    const rangeY = document.getElementById('rangeY');
+    const valZoom = document.getElementById('valZoom');
+    const valRotate = document.getElementById('valRotate');
+    const valX = document.getElementById('valX');
+    const valY = document.getElementById('valY');
+    const inputTag = document.getElementById('inputTag');
+    const inputTitle = document.getElementById('inputTitle');
+    const inputDesc = document.getElementById('inputDesc');
+
+    let modalTarget = null;
+    let draftItem = null;
+
+    function updateCropPreview() {
+      if (!draftItem) return;
+      const crop = {
+        zoom: Number(rangeZoom.value),
+        rotate: Number(rangeRotate.value),
+        x: Number(rangeX.value),
+        y: Number(rangeY.value)
+      };
+      valZoom.textContent = `${crop.zoom}%`;
+      valRotate.textContent = `${crop.rotate}°`;
+      valX.textContent = `${crop.x}%`;
+      valY.textContent = `${crop.y}%`;
+
+      if (draftItem.photo) {
+        cropPreviewBox.innerHTML = `<img src="${draftItem.photo}" alt="Vista previa" style="transform:${getTransformStyle(crop)}" />`;
+      } else {
+        cropPreviewBox.innerHTML = `<span style="color:var(--text-muted); font-size:0.9rem;">Sin foto cargada todavía. Tocá "Elegir / cambiar foto".</span>`;
+      }
+    }
+
+    function openEditModal(col, idx) {
+      if (!currentUser || !editorActive) return;
+      const item = state[col]?.[idx];
+      if (!item) return;
+      modalTarget = { col, idx };
+      draftItem = structuredClone(item);
+      const c = draftItem.crop || { zoom: 100, rotate: 0, x: 0, y: 0 };
+
+      rangeZoom.value = c.zoom ?? 100;
+      rangeRotate.value = c.rotate ?? 0;
+      rangeX.value = c.x ?? 0;
+      rangeY.value = c.y ?? 0;
+      inputTag.value = draftItem.tag || '';
+      inputTitle.value = draftItem.title || '';
+      inputDesc.value = draftItem.desc || '';
+
+      updateCropPreview();
+      editModal.classList.add('open');
+      editModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeEditModal() {
+      editModal.classList.remove('open');
+      editModal.setAttribute('aria-hidden', 'true');
+      modalTarget = null;
+      draftItem = null;
+    }
+
+    [rangeZoom, rangeRotate, rangeX, rangeY].forEach((input) => {
+      input.addEventListener('input', updateCropPreview);
+    });
+
+    document.getElementById('resetCropBtn').addEventListener('click', () => {
+      rangeZoom.value = 100;
+      rangeRotate.value = 0;
+      rangeX.value = 0;
+      rangeY.value = 0;
+      updateCropPreview();
+    });
+
+    document.getElementById('modalUploadPhotoBtn').addEventListener('click', () => {
+      if (!modalTarget || !currentUser) return;
+      pendingUploadTarget = { ...modalTarget };
+      hiddenCardPhotoInput.click();
+    });
+
+    document.getElementById('saveModalBtn').addEventListener('click', () => {
+      if (!modalTarget || !draftItem || !currentUser) return;
+      const { col, idx } = modalTarget;
+      state[col][idx] = {
+        ...draftItem,
+        tag: inputTag.value.trim(),
+        title: inputTitle.value.trim() || 'Sin título',
+        desc: inputDesc.value.trim(),
+        crop: {
+          zoom: Number(rangeZoom.value),
+          rotate: Number(rangeRotate.value),
+          x: Number(rangeX.value),
+          y: Number(rangeY.value)
+        }
+      };
+      saveState();
+      renderAllCollections();
+      closeEditModal();
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeEditModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeEditModal);
+    editModal.addEventListener('click', (e) => {
+      if (e.target === editModal) closeEditModal();
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn || !currentUser || !editorActive) return;
+
+      const action = btn.getAttribute('data-action');
+      const col = btn.getAttribute('data-col');
+      const idx = Number(btn.getAttribute('data-idx'));
+      const arr = state[col];
+      if (!arr || !arr[idx]) return;
+
+      if (action === 'upload') {
+        pendingUploadTarget = { col, idx };
+        hiddenCardPhotoInput.click();
+      } else if (action === 'edit') {
+        openEditModal(col, idx);
+      } else if (action === 'first' && idx > 0) {
+        const [moved] = arr.splice(idx, 1);
+        arr.unshift(moved);
+        saveState();
+        renderAllCollections();
+      } else if (action === 'up' && idx > 0) {
+        [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+        saveState();
+        renderAllCollections();
+      } else if (action === 'down' && idx < arr.length - 1) {
+        [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+        saveState();
+        renderAllCollections();
+      } else if (action === 'delete') {
+        arr.splice(idx, 1);
+        saveState();
+        renderAllCollections();
+      }
+    });
+
+    // ============================================================
+    // 4. LENIS + GSAP SCROLLTRIGGER RESPONSIVE (PC + CELULAR)
+    // ============================================================
+    const lenis = new Lenis({
+      duration: 1.15,
+      smoothWheel: true
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => {
+      lenis.raf(time * 1000);
+    });
+    gsap.ticker.lagSmoothing(0);
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const drillBgImg = document.getElementById('drillBgImg');
+    if (drillBgImg.complete) {
+      ScrollTrigger.refresh();
+    } else {
+      drillBgImg.addEventListener('load', () => ScrollTrigger.refresh());
+    }
+    window.addEventListener('resize', () => ScrollTrigger.refresh());
+
+    gsap.from('.hero-intro', {
+      y: 22,
+      opacity: 0,
+      duration: 0.85,
+      stagger: 0.1,
+      ease: 'power3.out'
+    });
+
+    let lastY = 0;
+    const pillNav = document.getElementById('pillNav');
+    const scrollProgress = document.getElementById('scrollProgress');
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      scrollProgress.style.width = `${maxScroll > 0 ? (y / maxScroll) * 100 : 0}%`;
+
+      if (y > lastY && y > 180 && !editorActive) {
+        pillNav.classList.add('nav-hidden');
+      } else {
+        pillNav.classList.remove('nav-hidden');
+      }
+      lastY = y;
+    }, { passive: true });
+
+    const depthValue = document.getElementById('depthValue');
+    const depthHud = document.getElementById('depthHud');
+
+    gsap.to('#drillProgressFill', {
+      height: '100%',
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#drillStage',
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.4,
+        onUpdate: (self) => {
+          const meters = Math.round(self.progress * 55);
+          depthValue.textContent = `${meters} m`;
+        },
+        onLeave: () => depthHud.classList.add('hud-hidden'),
+        onEnterBack: () => depthHud.classList.remove('hud-hidden')
+      }
+    });
+
+    // Animaciones de los carteles adaptadas a PC (horizontal) y celular (vertical)
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 821px)', () => {
+      document.querySelectorAll('[data-pin]').forEach((pin) => {
+        gsap.fromTo(
+          pin,
+          { opacity: 0, x: -24, y: 0 },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: pin,
+              start: 'top 80%',
+              toggleActions: 'play none none reverse'
+            }
+          }
+        );
+      });
+    });
+
+    mm.add('(max-width: 820px)', () => {
+      document.querySelectorAll('[data-pin]').forEach((pin) => {
+        gsap.fromTo(
+          pin,
+          { opacity: 0, x: 0, y: 24 },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: pin,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse'
+            }
+          }
+        );
+      });
+    });
+
+    ScrollTrigger.batch('.stagger-service', {
+      start: 'top 84%',
+      onEnter: (els) => {
+        gsap.fromTo(
+          els,
+          { y: 40, opacity: 0, scale: 0.96 },
+          { y: 0, opacity: 1, scale: 1, duration: 0.75, stagger: 0.12, ease: 'power3.out', overwrite: true }
+        );
+      }
+    });
+
+    ScrollTrigger.batch('.step-flow-card', {
+      start: 'top 85%',
+      onEnter: (els) => {
+        gsap.fromTo(
+          els,
+          { y: 32, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.7, stagger: 0.14, ease: 'power3.out', overwrite: true }
+        );
+      }
+    });
+
+    ScrollTrigger.batch('.fade-section', {
+      start: 'top 86%',
+      onEnter: (els) => {
+        gsap.fromTo(
+          els,
+          { y: 26, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: 'power3.out', overwrite: true }
+        );
+      }
+    });
+
+    // Inclinación 3D solo en dispositivos con mouse (para no interferir con el scroll táctil)
+    if (window.matchMedia('(hover: hover)').matches) {
+      document.querySelectorAll('.tilt-card').forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `translateY(-8px) rotateX(${(-py * 6).toFixed(2)}deg) rotateY(${(px * 6).toFixed(2)}deg)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = '';
+        });
+      });
+
+      document.querySelectorAll('.spotlight-card').forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          card.style.setProperty('--my', `${e.clientY - r.top}px`);
+        });
+      });
+    }
+
+    document.querySelectorAll('.pill-nav a').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.pill-nav a').forEach((a) => a.classList.remove('active'));
+        link.classList.add('active');
+        const target = document.querySelector(link.getAttribute('href'));
+        if (target) lenis.scrollTo(target);
+      });
+    });
+  </script>
+</body>
+</html>
